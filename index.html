@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>मेवाड़ टेस्ट</title>
+<style>
+:root{--bg:#f6f7fb;--ink:#1c2340;--card:#fff;--a:#9c1f3b;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#151a2e;--ink:#eef0f8;--card:#222844;--a:#e0607a;color-scheme:dark}}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);max-width:36rem;margin:auto;padding:1rem;line-height:1.6}
+h1{color:var(--a);border-bottom:4px double var(--a)}
+button,input{font:inherit;width:100%;box-sizing:border-box;padding:.8rem;margin:.35rem 0;border-radius:6px;border:2px solid var(--a);background:var(--card);color:var(--ink)}
+.main{background:var(--a);color:#fff}
+video{width:110px;position:fixed;right:8px;bottom:8px;border:2px solid var(--a);transform:scaleX(-1)}
+[hidden]{display:none}
+</style></head><body>
+<h1>मेवाड़ इतिहास टेस्ट</h1>
+<div id="start">
+<p>10 सवाल, हर सवाल 30 सेकंड। टेस्ट के दौरान <b>कैमरा और माइक चालू रहेंगे</b>। फोटो, आवाज़ और tab बदलने की जानकारी टेस्ट लेने वाले को भेजी जाएगी।</p>
+<input id="name" placeholder="अपना नाम लिखो">
+<button class="main" id="go">कैमरा-माइक Allow करके शुरू करो</button>
+</div>
+<div id="quiz" hidden><p id="info"></p><h2 id="q"></h2><div id="opts"></div></div>
+<p id="msg"></p><video id="cam" autoplay muted playsinline hidden></video>
+<script>
+const URL_ = "https://script.google.com/macros/s/AKfycbzuuLP_8g9Y7MxHXgjRafRSgMYHpIwjyVwtRL41480zTB2wBVNKlfnzLCisOmm4oN2G/exec";
+const Q=[
+["बप्पा रावल ने चित्तौड़ किस वंश के शासक से जीता था?","प्रतिहार","मौर्य (मोरी)","परमार","चालुक्य"],
+["1303 में अलाउद्दीन खिलजी के आक्रमण के समय मेवाड़ का शासक कौन था?","रतनसिंह","समरसिंह","हम्मीर","जैत्रसिंह"],
+["अलाउद्दीन खिलजी ने चित्तौड़ का क्या नाम रखा?","फिरोज़ाबाद","खिज़्राबाद","जलालाबाद","मुस्तफ़ाबाद"],
+["विजय स्तम्भ किसने बनवाया?","राणा सांगा","राणा हम्मीर","महाराणा कुम्भा","राणा रायमल"],
+["खानवा का युद्ध कब हुआ?","1526","1527","1529","1544"],
+["उदयपुर शहर किसने बसाया?","महाराणा प्रताप","अमरसिंह प्रथम","उदयसिंह द्वितीय","राजसिंह"],
+["हल्दीघाटी युद्ध (1576) में मुगल सेना का सेनापति कौन था?","आसफ़ खाँ","मानसिंह","टोडरमल","शाहबाज़ खाँ"],
+["1585 के बाद महाराणा प्रताप की राजधानी कौन सी थी?","गोगुन्दा","कुम्भलगढ़","चावण्ड","उदयपुर"],
+["कर्नल टॉड ने किस युद्ध को 'मेवाड़ का मैराथन' कहा?","दिवेर","हल्दीघाटी","खानवा","सारंगपुर"],
+["1615 की मेवाड़-मुगल संधि किस महाराणा के समय हुई?","करणसिंह","अमरसिंह प्रथम","राजसिंह","जगतसिंह"]];
+const $=id=>document.getElementById(id), sid=Date.now().toString(36);
+let chain=Promise.resolve(), fail=0, stream, rec, i=-1, left, t0, qs, tick, loud=false, done=false, tabs=0, camOff=0, photoNo=0, audioNo=0;
+const ans=[], timers=[];
+function send(d){d.sid=sid;d.name=$("name").value;
+ chain=chain.then(async()=>{for(let k=0;k<3;k++){try{const r=await fetch(URL_,{method:"POST",body:JSON.stringify(d)});if((await r.json()).ok)return}catch(e){}}fail++});}
+const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(",")[1]);f.readAsDataURL(b)});
+function photo(){const v=$("cam"),c=document.createElement("canvas");c.width=320;c.height=320*(v.videoHeight/v.videoWidth||.75);
+ c.getContext("2d").drawImage(v,0,0,c.width,c.height);send({type:"file",file:"photo"+(++photoNo)+".jpg",mime:"image/jpeg",data:c.toDataURL("image/jpeg",.6).split(",")[1]});}
+let lastAudio=Promise.resolve();
+function record(){const parts=[];rec=new MediaRecorder(new MediaStream(stream.getAudioTracks()));
+ rec.ondataavailable=e=>parts.push(e.data);
+ let fin;lastAudio=new Promise(r=>fin=r);const n=++audioNo,q=i+1;
+ rec.onstop=async()=>{const mime=rec_mime||"audio/webm",blob=new Blob(parts,{type:mime});
+  send({type:"file",file:"audio"+n+"_Q"+q+"se."+(mime.includes("mp4")?"m4a":"webm"),mime,data:await b64(blob)});fin()};
+ rec.start();var rec_mime=rec.mimeType;}
+$("go").onclick=async()=>{
+ if(!$("name").value.trim()){$("msg").textContent="पहले नाम लिखो।";return}
+ $("go").disabled=true;
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:true})}
+ catch(e){$("msg").textContent="कैमरा और माइक Allow किए बिना टेस्ट शुरू नहीं होगा।";$("go").disabled=false;return}
+ const v=$("cam");v.srcObject=stream;v.hidden=false;await v.play();
+ const ac=new AudioContext(),an=ac.createAnalyser();ac.createMediaStreamSource(stream).connect(an);ac.resume();
+ const buf=new Float32Array(an.fftSize);let hits=0;
+ timers.push(setInterval(()=>{an.getFloatTimeDomainData(buf);const rms=Math.sqrt(buf.reduce((s,x)=>s+x*x,0)/buf.length);hits=rms>.05?hits+1:0;if(hits>=3)loud=true},200));
+ stream.getTracks().forEach(t=>{t.onended=t.onmute=()=>camOff++});
+ document.addEventListener("visibilitychange",()=>{if(document.hidden&&!done)tabs++});
+ $("start").hidden=true;$("quiz").hidden=false;t0=Date.now();
+ next();record();setTimeout(photo,2000);
+ timers.push(setInterval(photo,45000),setInterval(()=>{rec.stop();record()},60000));};
+function next(){clearInterval(tick);if(++i>=Q.length)return finish();
+ const [q,...o]=Q[i];loud=false;left=30;qs=Date.now();$("q").textContent=q;$("opts").innerHTML="";
+ o.map((x,n)=>[x,n]).sort(()=>Math.random()-.5).forEach(([x,n])=>{const b=document.createElement("button");b.textContent=x;b.onclick=()=>pick(n);$("opts").append(b)});
+ const show=()=>$("info").textContent="सवाल "+(i+1)+"/10, बचा समय "+left+" सेकंड";show();
+ tick=setInterval(()=>{left=30-Math.floor((Date.now()-qs)/1000);show();if(left<=0)pick(-1)},500);}
+function pick(n){ans.push({c:n,sec:Math.min(30,Math.round((Date.now()-qs)/1000)),loud});next();}
+async function finish(){done=true;timers.forEach(clearInterval);const total=Math.round((Date.now()-t0)/1000);
+ $("quiz").hidden=true;$("msg").textContent="जवाब भेजे जा रहे हैं, यह पेज बंद मत करो…";
+ photo();rec.stop();await lastAudio;
+ send({type:"result",ans,total,tabs,camOff});await chain;
+ stream.getTracks().forEach(t=>{t.onended=null;t.stop()});$("cam").hidden=true;
+ $("msg").textContent=fail?"कुछ डेटा नहीं पहुँचा ("+fail+")। टेस्ट लेने वाले को बताओ।":"टेस्ट जमा हो गया।";}
+</script></body></html>
