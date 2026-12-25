@@ -2,28 +2,50 @@
 <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>प्रजामण्डल टेस्ट</title>
 <style>
-:root{--bg:#f6f7fb;--ink:#1c2340;--card:#fff;--a:#9c1f3b;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#151a2e;--ink:#eef0f8;--card:#222844;--a:#e0607a;color-scheme:dark}}
-body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);max-width:36rem;margin:auto;padding:1rem;line-height:1.6}
-h1{color:var(--a);border-bottom:4px double var(--a)}
-button,input{font:inherit;width:100%;box-sizing:border-box;padding:.8rem;margin:.35rem 0;border-radius:6px;border:2px solid var(--a);background:var(--card);color:var(--ink)}
-.main{background:var(--a);color:#fff}
-video{width:110px;position:fixed;right:8px;bottom:8px;border:2px solid var(--a);transform:scaleX(-1)}
-[hidden]{display:none}
+:root{--bg:#18171c;--line:#302f37;--ink:#f4f3f8;--btn:#3b20bd;--soft:#221d40;--z:16px;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--z)/1.5 'Noto Sans',system-ui,sans-serif}
+button,input{font:inherit;color:var(--ink);background:var(--btn);border:1px solid var(--btn);border-radius:10px;padding:.5em 1.1em;cursor:pointer}
+.o{background:var(--soft)}
+.bar{display:flex;flex-wrap:wrap;gap:.7em;align-items:center;justify-content:space-between;padding:.7em 1.3em;border-bottom:1px solid var(--line)}
+h1{font-size:1.4em;margin:0;text-align:center}
+#clock{font-size:1.4em;font-weight:700;background:var(--soft);color:#a99cff;padding:.1em .6em;border-radius:10px}
+.main{display:grid;grid-template-columns:1fr 29em}
+.left{padding:1.3em}
+.card{border:1px solid var(--line);border-radius:22px;padding:1.3em 1.7em}
+label{display:flex;gap:1em;align-items:center;padding:1em 0;border-top:1px solid var(--line);cursor:pointer}
+input[type=radio]{width:1.5em;height:1.5em;accent-color:#7b61ff}
+aside{border-left:1px solid var(--line);padding:1.3em}
+#pal{display:grid;grid-template-columns:repeat(5,1fr);gap:.8em}
+#pal button{padding:.4em 0}
+#pal .ans{background:#078a1c}#pal .skip{background:#b3261e}#pal .mark{background:#d97706}#pal .cur{outline:3px solid #fff}
+#start{max-width:30em;margin:3em auto;padding:1em;text-align:center}
+#start input{background:var(--soft);margin:.4em}
+video{width:120px;position:fixed;left:10px;bottom:10px;border:2px solid var(--btn);border-radius:8px;transform:scaleX(-1)}
+[hidden]{display:none!important}
+@media(max-width:800px){.main{grid-template-columns:1fr}aside{border:0}video{width:80px}}
 </style></head><body>
-<h1>प्रजामण्डल टेस्ट</h1>
 <div id="start">
+<h1>प्रजामण्डल टेस्ट</h1>
 <p>10 सवाल, <span id="rule"></span>। टेस्ट के दौरान <b>कैमरा और माइक चालू रहेंगे</b>। फोटो, आवाज़ और tab बदलने की जानकारी टेस्ट लेने वाले को भेजी जाएगी।</p>
-<input id="name" placeholder="अपना नाम लिखो">
-<button class="main" id="go">कैमरा-माइक Allow करके शुरू करो</button>
+<input id="name" placeholder="अपना नाम लिखो"> <button id="go">टेस्ट शुरू करो</button>
 </div>
-<div id="quiz" hidden><p id="info"></p><h2 id="q"></h2><div id="opts"></div></div>
-<p id="msg"></p><video id="cam" autoplay muted playsinline hidden></video>
+<div id="quiz" hidden>
+<div class="bar"><div><button class="o" id="zp">Zoom (+)</button> <button class="o" id="zm">Zoom (-)</button></div>
+<div><h1>प्रजामण्डल टेस्ट</h1><div id="who" style="text-align:center"></div></div>
+<div>Time Left <span id="clock"></span> <button class="o" id="leave">Leave Test</button> <button class="o" id="full">Full Screen</button></div></div>
+<div class="bar"><b style="background:#078a1c;padding:.6em 1.3em;border-radius:10px">Part A</b>
+<div><button id="mk">Mark For Review</button> <button id="nx">Save &amp; Next</button></div>
+<button class="o" id="sub">Submit Test</button></div>
+<div class="main"><div class="left"><div class="bar" style="border:0;padding:0 0 1em"><b>RAS PRE अभ्यास</b><b>Total Answered : <span id="cnt">0</span></b></div>
+<div class="card"><div class="bar" style="padding:0 0 .7em;border:0"><b id="no"></b><span id="used"></span></div><p id="q"></p><div id="opts"></div></div></div>
+<aside><p>🟩 जवाब दिया &nbsp; 🟥 छोड़ा &nbsp; 🟧 Review &nbsp; 🟪 नहीं देखा</p><h3 style="text-align:center">Part - A</h3><div id="pal"></div></aside></div>
+</div>
+<p id="msg" style="text-align:center"></p><video id="cam" autoplay muted playsinline hidden></video>
 <script>
 // ===== TIME SETTING: sirf ye 3 line badlo =====
-const MODE = "poora";        // "sawal" = har sawal ka time, "poora" = poore test ka ek time
+const MODE = "sawal";        // "sawal" = har sawal ka time, "poora" = poore test ka ek time
 const SAWAL_SECOND = 30;     // MODE "sawal" ho to
-const TEST_MINUTE = 6;       // MODE "poora" ho to
+const TEST_MINUTE = 5;       // MODE "poora" ho to
 // ==============================================
 const URL_ = "https://script.google.com/macros/s/AKfycbzuuLP_8g9Y7MxHXgjRafRSgMYHpIwjyVwtRL41480zTB2wBVNKlfnzLCisOmm4oN2G/exec";
 const Q=[
@@ -38,9 +60,7 @@ const Q=[
 ["1942 का 'जेन्टलमेन्स एग्रीमेन्ट' हीरालाल शास्त्री और किसके बीच हुआ?","वी.टी. कृष्णमाचारी","मिर्ज़ा इस्माइल","डोनाल्ड फील्ड","सुखदेव प्रसाद"],
 ["कांग्रेस के किस अधिवेशन के बाद रियासतों में प्रजामण्डल आंदोलन को बल मिला?","लाहौर 1929","कराची 1931","हरिपुरा 1938","रामगढ़ 1940"]];
 const $=id=>document.getElementById(id), sid=Date.now().toString(36);
-$("rule").textContent=MODE==="poora"?"पूरे टेस्ट के लिए "+TEST_MINUTE+" मिनट":"हर सवाल "+SAWAL_SECOND+" सेकंड";
-let chain=Promise.resolve(), fail=0, stream, rec, i=-1, left, t0, qs, tick, loud=false, done=false, tabs=0, camOff=0, photoNo=0, audioNo=0;
-const ans=[], timers=[];
+let chain=Promise.resolve(), fail=0, stream, rec, i=0, t0, last, done=false, tabs=0, camOff=0, photoNo=0, audioNo=0;
 function send(d){d.sid=sid;d.name=$("name").value;
  chain=chain.then(async()=>{for(let k=0;k<3;k++){try{const r=await fetch(URL_,{method:"POST",body:JSON.stringify(d)});if((await r.json()).ok)return}catch(e){}}fail++});}
 const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(",")[1]);f.readAsDataURL(b)});
@@ -53,6 +73,32 @@ function record(){const parts=[];rec=new MediaRecorder(new MediaStream(stream.ge
  rec.onstop=async()=>{const mime=rec_mime||"audio/webm",blob=new Blob(parts,{type:mime});
   send({type:"file",file:"audio"+n+"_Q"+q+"se."+(mime.includes("mp4")?"m4a":"webm"),mime,data:await b64(blob)});fin()};
  rec.start();var rec_mime=rec.mimeType;}
+const ans=Q.map(()=>({c:-1,sec:0,loud:false,mark:false,seen:false})), timers=[];
+let loud=false;
+const order=Q.map(x=>[0,1,2,3].sort(()=>Math.random()-.5));
+const perQ=MODE!=="poora", mmss=t=>[t/3600,t/60%60,t%60].map(x=>String(Math.floor(x)).padStart(2,"0")).join(":");
+$("rule").textContent=perQ?"हर सवाल "+SAWAL_SECOND+" सेकंड":"पूरे टेस्ट के लिए "+TEST_MINUTE+" मिनट";
+const locked=k=>perQ&&ans[k].sec>=SAWAL_SECOND;
+function count(){const now=Date.now(),a=ans[i];a.sec+=(now-last)/1000;last=now;if(loud){a.loud=true;loud=false}}
+function draw(){const a=ans[i];a.seen=true;
+ $("no").textContent="Question No. "+(i+1);$("q").textContent=Q[i][0];$("opts").innerHTML="";
+ order[i].forEach((n,p)=>{const l=document.createElement("label"),r=document.createElement("input");r.type="radio";r.name="o";r.checked=a.c===n;r.disabled=locked(i);
+  r.onchange=()=>{a.c=n;palette()};l.append(r,"ABCD"[p]+".  "+Q[i][n+1]);$("opts").append(l)});
+ palette();time();}
+function palette(){$("cnt").textContent=ans.filter(a=>a.c>=0).length;$("pal").innerHTML="";
+ ans.forEach((a,k)=>{const b=document.createElement("button");b.textContent=String(k+1).padStart(2,"0");
+  b.className=(a.mark?"mark":a.c>=0?"ans":a.seen?"skip":"")+(k===i?" cur":"");b.disabled=locked(k)&&k!==i;b.onclick=()=>go(k);$("pal").append(b)})}
+function go(k){count();i=k;draw()}
+function next(){for(let s=1;s<=Q.length;s++){const k=(i+s)%Q.length;if(!locked(k))return go(k)}finish()}
+function time(){const a=ans[i],left=Math.max(0,Math.ceil(perQ?SAWAL_SECOND-a.sec:TEST_MINUTE*60-(Date.now()-t0)/1000));
+ $("clock").textContent=mmss(left);$("used").textContent="⏱ "+mmss(a.sec).slice(3);return left}
+function step(){if(done)return;count();if(time()>0)return;if(perQ)next();else finish()}
+$("nx").onclick=next;
+$("mk").onclick=()=>{ans[i].mark=!ans[i].mark;next()};
+$("sub").onclick=$("leave").onclick=()=>{if(confirm("टेस्ट जमा करना है? इसके बाद जवाब नहीं बदलेंगे।"))finish()};
+let z=16;$("zp").onclick=()=>document.body.style.setProperty("--z",(z=Math.min(24,z+2))+"px");
+$("zm").onclick=()=>document.body.style.setProperty("--z",(z=Math.max(12,z-2))+"px");
+$("full").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
 $("go").onclick=async()=>{
  if(!$("name").value.trim()){$("msg").textContent="पहले नाम लिखो।";return}
  $("go").disabled=true;
@@ -65,24 +111,12 @@ $("go").onclick=async()=>{
  stream.getTracks().forEach(t=>{t.onended=t.onmute=()=>camOff++});
  document.addEventListener("visibilitychange",()=>{if(document.hidden&&!done)tabs++});
  $("start").hidden=true;$("quiz").hidden=false;t0=Date.now();
- next();record();setTimeout(photo,2000);
+ $("who").textContent=$("name").value;last=t0;draw();record();timers.push(setInterval(step,500));setTimeout(photo,2000);
  timers.push(setInterval(photo,45000),setInterval(()=>{rec.stop();record()},60000));};
-function next(){clearInterval(tick);if(++i>=Q.length)return finish();
- const [q,...o]=Q[i];loud=false;qs=Date.now();$("q").textContent=q;$("opts").innerHTML="";
- o.map((x,n)=>[x,n]).sort(()=>Math.random()-.5).forEach(([x,n])=>{const b=document.createElement("button");b.textContent=x;b.onclick=()=>pick(n);$("opts").append(b)});
- const whole=MODE==="poora";
- const calc=()=>Math.max(0,Math.ceil(whole?TEST_MINUTE*60-(Date.now()-t0)/1000:SAWAL_SECOND-(Date.now()-qs)/1000));
- const show=()=>{left=calc();$("info").textContent="सवाल "+(i+1)+"/10, "+(whole?"पूरे टेस्ट का ":"")+"बचा समय "+(whole?Math.floor(left/60)+":"+String(left%60).padStart(2,"0"):left+" सेकंड")};show();
- tick=setInterval(()=>{show();if(left>0)return;
-  if(!whole)return pick(-1);
-  clearInterval(tick);ans.push({c:-1,sec:Math.round((Date.now()-qs)/1000),loud});
-  while(ans.length<Q.length)ans.push({c:-1,sec:0,loud:false});
-  i=Q.length;finish();},500);}
-function pick(n){ans.push({c:n,sec:Math.round((Date.now()-qs)/1000),loud});next();}
-async function finish(){done=true;timers.forEach(clearInterval);const total=Math.round((Date.now()-t0)/1000);
+async function finish(){if(done)return;count();done=true;timers.forEach(clearInterval);const total=Math.round((Date.now()-t0)/1000);
  $("quiz").hidden=true;$("msg").textContent="जवाब भेजे जा रहे हैं, यह पेज बंद मत करो…";
  photo();rec.stop();await lastAudio;
- send({type:"result",ans,total,tabs,camOff});await chain;
+ send({type:"result",ans:ans.map(a=>({c:a.c,sec:Math.round(a.sec),loud:a.loud})),total,tabs,camOff});await chain;
  stream.getTracks().forEach(t=>{t.onended=null;t.stop()});$("cam").hidden=true;
  $("msg").textContent=fail?"कुछ डेटा नहीं पहुँचा ("+fail+")। टेस्ट लेने वाले को बताओ।":"टेस्ट जमा हो गया।";}
 </script></body></html>
