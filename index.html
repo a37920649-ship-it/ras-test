@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>प्रजामण्डल</title>
+<title>प्रजामण्डल टेस्ट</title>
 <style>
 :root{--bg:#f6f7fb;--ink:#1c2340;--card:#fff;--a:#9c1f3b;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#151a2e;--ink:#eef0f8;--card:#222844;--a:#e0607a;color-scheme:dark}}
@@ -11,15 +11,20 @@ button,input{font:inherit;width:100%;box-sizing:border-box;padding:.8rem;margin:
 video{width:110px;position:fixed;right:8px;bottom:8px;border:2px solid var(--a);transform:scaleX(-1)}
 [hidden]{display:none}
 </style></head><body>
-<h1>प्रजामण्डल</h1>
+<h1>प्रजामण्डल टेस्ट</h1>
 <div id="start">
-<p>10 सवाल, हर सवाल 30 सेकंड। टेस्ट के दौरान <b>कैमरा और माइक चालू रहेंगे</b>। फोटो, आवाज़ और tab बदलने की जानकारी टेस्ट लेने वाले को भेजी जाएगी।</p>
+<p>10 सवाल, <span id="rule"></span>। टेस्ट के दौरान <b>कैमरा और माइक चालू रहेंगे</b>। फोटो, आवाज़ और tab बदलने की जानकारी टेस्ट लेने वाले को भेजी जाएगी।</p>
 <input id="name" placeholder="अपना नाम लिखो">
 <button class="main" id="go">कैमरा-माइक Allow करके शुरू करो</button>
 </div>
 <div id="quiz" hidden><p id="info"></p><h2 id="q"></h2><div id="opts"></div></div>
 <p id="msg"></p><video id="cam" autoplay muted playsinline hidden></video>
 <script>
+// ===== TIME SETTING: sirf ye 3 line badlo =====
+const MODE = "sawal";        // "sawal" = har sawal ka time, "poora" = poore test ka ek time
+const SAWAL_SECOND = 30;     // MODE "sawal" ho to
+const TEST_MINUTE = 5;       // MODE "poora" ho to
+// ==============================================
 const URL_ = "https://script.google.com/macros/s/AKfycbzuuLP_8g9Y7MxHXgjRafRSgMYHpIwjyVwtRL41480zTB2wBVNKlfnzLCisOmm4oN2G/exec";
 const Q=[
 ["जयपुर प्रजामण्डल की स्थापना (1931) किसने की?","हीरालाल शास्त्री","जमनालाल बजाज","कपूरचन्द पाटनी","टीकाराम पालीवाल"],
@@ -33,6 +38,7 @@ const Q=[
 ["1942 का 'जेन्टलमेन्स एग्रीमेन्ट' हीरालाल शास्त्री और किसके बीच हुआ?","वी.टी. कृष्णमाचारी","मिर्ज़ा इस्माइल","डोनाल्ड फील्ड","सुखदेव प्रसाद"],
 ["कांग्रेस के किस अधिवेशन के बाद रियासतों में प्रजामण्डल आंदोलन को बल मिला?","लाहौर 1929","कराची 1931","हरिपुरा 1938","रामगढ़ 1940"]];
 const $=id=>document.getElementById(id), sid=Date.now().toString(36);
+$("rule").textContent=MODE==="poora"?"पूरे टेस्ट के लिए "+TEST_MINUTE+" मिनट":"हर सवाल "+SAWAL_SECOND+" सेकंड";
 let chain=Promise.resolve(), fail=0, stream, rec, i=-1, left, t0, qs, tick, loud=false, done=false, tabs=0, camOff=0, photoNo=0, audioNo=0;
 const ans=[], timers=[];
 function send(d){d.sid=sid;d.name=$("name").value;
@@ -62,11 +68,17 @@ $("go").onclick=async()=>{
  next();record();setTimeout(photo,2000);
  timers.push(setInterval(photo,45000),setInterval(()=>{rec.stop();record()},60000));};
 function next(){clearInterval(tick);if(++i>=Q.length)return finish();
- const [q,...o]=Q[i];loud=false;left=30;qs=Date.now();$("q").textContent=q;$("opts").innerHTML="";
+ const [q,...o]=Q[i];loud=false;qs=Date.now();$("q").textContent=q;$("opts").innerHTML="";
  o.map((x,n)=>[x,n]).sort(()=>Math.random()-.5).forEach(([x,n])=>{const b=document.createElement("button");b.textContent=x;b.onclick=()=>pick(n);$("opts").append(b)});
- const show=()=>$("info").textContent="सवाल "+(i+1)+"/10, बचा समय "+left+" सेकंड";show();
- tick=setInterval(()=>{left=30-Math.floor((Date.now()-qs)/1000);show();if(left<=0)pick(-1)},500);}
-function pick(n){ans.push({c:n,sec:Math.min(30,Math.round((Date.now()-qs)/1000)),loud});next();}
+ const whole=MODE==="poora";
+ const calc=()=>Math.max(0,Math.ceil(whole?TEST_MINUTE*60-(Date.now()-t0)/1000:SAWAL_SECOND-(Date.now()-qs)/1000));
+ const show=()=>{left=calc();$("info").textContent="सवाल "+(i+1)+"/10, "+(whole?"पूरे टेस्ट का ":"")+"बचा समय "+(whole?Math.floor(left/60)+":"+String(left%60).padStart(2,"0"):left+" सेकंड")};show();
+ tick=setInterval(()=>{show();if(left>0)return;
+  if(!whole)return pick(-1);
+  clearInterval(tick);ans.push({c:-1,sec:Math.round((Date.now()-qs)/1000),loud});
+  while(ans.length<Q.length)ans.push({c:-1,sec:0,loud:false});
+  i=Q.length;finish();},500);}
+function pick(n){ans.push({c:n,sec:Math.round((Date.now()-qs)/1000),loud});next();}
 async function finish(){done=true;timers.forEach(clearInterval);const total=Math.round((Date.now()-t0)/1000);
  $("quiz").hidden=true;$("msg").textContent="जवाब भेजे जा रहे हैं, यह पेज बंद मत करो…";
  photo();rec.stop();await lastAudio;
